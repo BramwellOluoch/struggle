@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kenya Tours Booking</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f4f4f4;
+}
+
+header {
+    background: #008CBA;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.container {
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    margin: 15px 0;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+button {
+    background: #008CBA;
+    color: white;
+    border: none;
+    padding: 10px;
+    margin-top: 10px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+button:hover {
+    background: #005f73;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+.whatsapp-btn {
+    background: #25D366;
+}
+
+.pay-btn {
+    background: #ff9800;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+    <h1>Kenya Tours & Travel</h1>
+    <p>Book your stay, trips & meals</p>
+</header>
+
+<div class="container">
+
+    <!-- TOUR PACKAGES -->
+    <div class="card">
+        <h2>Safari Package</h2>
+        <p>Price: KES 15,000/day</p>
+        <button onclick="selectPackage('Safari Package',15000)">Select</button>
+    </div>
+
+    <div class="card">
+        <h2>Beach Package</h2>
+        <p>Price: KES 12,000/day</p>
+        <button onclick="selectPackage('Beach Package',12000)">Select</button>
+    </div>
+    <button onclick="calculateTotal()">Calculate Total</button>
+<button onclick="createBooking()">Save Booking</button>
+<button class="pay-btn" onclick="payNow()">Pay by Card</button>
+<button class="whatsapp-btn" onclick="bookWhatsApp()">Book via WhatsApp</button>
+
+    <!-- BOOKING FORM -->
+    <div class="card">
+        <h2>Booking Form</h2>
+
+        <input type="text" id="name" placeholder="Your Name">
+        <input type="number" id="days" placeholder="Number of Days">
+
+        <select id="package">
+            <option value="">Select Package</option>
+            <option value="Safari Package">Safari Package</option>
+            <option value="Beach Package">Beach Package</option>
+        </select>
+
+        <button onclick="calculateTotal()">Calculate Total</button>
+
+        <h3 id="total"></h3>
+
+        <!-- PAY BUTTON -->
+        <button class="pay-btn" onclick="payNow()">Pay by Card</button>
+
+        <!-- WHATSAPP BUTTON -->
+        <button class="whatsapp-btn" onclick="bookWhatsApp()">Book via WhatsApp</button>
+
+    </div>
+
+</div>
+
+<script>
+let selectedPrice = 0;
+let currentBookingId = null;
+
+// SELECT PACKAGE
+function selectPackage(name, price) {
+    document.getElementById("package").value = name;
+    selectedPrice = price;
+}
+
+// CALCULATE TOTAL
+function calculateTotal() {
+    let days = document.getElementById("days").value;
+    let total = days * selectedPrice;
+
+    if (!days || !selectedPrice) {
+        alert("Please select package and days");
+        return;
+    }
+
+    document.getElementById("total").innerText = "Total: KES " + total;
+}
+
+// BOOK NOW (SEND TO BACKEND)
+async function createBooking() {
+    let name = document.getElementById("name").value;
+    let days = document.getElementById("days").value;
+    let packageName = document.getElementById("package").value;
+    let totalText = document.getElementById("total").innerText;
+
+    if (!name || !days || !packageName || !totalText) {
+        alert("Fill all fields first");
+        return;
+    }
+
+    let total = totalText.replace("Total: KES ", "");
+
+    try {
+        let res = await fetch("http://localhost:3000/book", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name,
+                packageName,
+                days,
+                total
+            })
+        });
+
+        let data = await res.json();
+
+        currentBookingId = data.booking.id;
+
+        alert("Booking saved! Now proceed to payment.");
+
+    } catch (err) {
+        console.error(err);
+        alert("Error connecting to server");
+    }
+}
+
+// PAY NOW (CALL BACKEND)
+async function payNow() {
+    if (!currentBookingId) {
+        alert("Please create booking first");
+        return;
+    }
+
+    try {
+        let res = await fetch("http://localhost:3000/pay", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                bookingId: currentBookingId
+            })
+        });
+
+        let data = await res.json();
+
+        alert("Payment successful!");
+
+    } catch (err) {
+        console.error(err);
+        alert("Payment failed");
+    }
+}
+
+// WHATSAPP BOOKING
+function bookWhatsApp() {
+    let name = document.getElementById("name").value;
+    let days = document.getElementById("days").value;
+    let pkg = document.getElementById("package").value;
+    let total = document.getElementById("total").innerText;
+
+    let message = `Hello, I want to book:\nName: ${name}\nPackage: ${pkg}\nDays: ${days}\n${total}`;
+
+    let url = "https://wa.me/254768936660?text=" + encodeURIComponent(message);
+
+    window.open(url, "_blank");
+}
+</script>
+
+</body>
+</html>
